@@ -109,7 +109,7 @@ footer{text-align:center}
     </svg>
     <div class="c"><div id="tnum">00:00</div><div class="mut" id="tof">von 25 Min</div></div>
   </button>
-  <div id="amb" class="dim">
+  <div id="amb">
     <button id="art" class="up" aria-label="Klang abspielen oder pausieren">
       <svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="bg1" cx=".35" cy=".7" r=".8"><stop offset="0" stop-color="#FFD7BD"/><stop offset=".45" stop-color="#FF9466"/><stop offset="1" stop-color="#FF6A3D"/></radialGradient></defs><path id="blob" fill="url(#bg1)"/></svg>
       <span class="drop"><svg viewBox="0 0 24 24" width="14" height="14" style="position:static"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" fill="#FF6A3D"/></svg></span>
@@ -129,7 +129,7 @@ footer{text-align:center}
   <button id="plus" class="upS" aria-label="5 Minuten hinzufügen">+</button>
 </section>
 
-<section id="low" class="dim" aria-label="Werkzeuge">
+<section id="low" aria-label="Werkzeuge">
   <div id="vol" class="col up">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.6 1.5A3.3 3.3 0 0 1 17 15z"/><path d="M9 18l-.5 1.5M12.5 18l-.5 1.5M16 18l-.5 1.5"/></svg>
     <b id="vnum">64%</b><span class="mut">Lautstärke</span>
@@ -137,17 +137,17 @@ footer{text-align:center}
       <svg aria-hidden="true"><defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9466"/><stop offset="1" stop-color="#FF5527"/></linearGradient></defs><path id="vwave" fill="url(#g3)"/><rect x="18%" y="0" width="7%" height="100%" rx="3" fill="#fff" opacity=".22"/></svg>
     </div>
   </div>
-  <div id="breath" class="col up" role="button" tabindex="0" aria-label="Atemübung starten oder beenden">
+  <div id="breath" class="col up dim" role="button" tabindex="0" aria-label="Atemübung starten oder beenden">
     <h3>Atmen</h3><span class="mut">4 · 7 · 8 Rhythmus</span>
     <div id="orbwell" class="in"><div id="orb"></div></div>
     <div id="bphase">antippen</div><span class="mut" id="bcyc">6 Zyklen</span>
   </div>
   <div class="stack">
     <div id="dnd" class="col up">
-      <h3>Nicht stören</h3><span class="mut" id="dndt">blendet alles aus</span>
+      <h3>Nicht stören</h3><span class="mut" id="dndt">blendet Ablenkung aus</span>
       <button id="sw" class="in" role="switch" aria-checked="false" aria-label="Nicht stören"><i></i><u></u></button>
     </div>
-    <div id="streak" class="col up">
+    <div id="streak" class="col up dim">
       <div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--well)" stroke-width="8"/><circle id="rarc" cx="50" cy="50" r="42" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><b class="upS" id="snum">0</b></div>
       <span class="mut" id="slab">Tage in Folge</span>
     </div>
@@ -276,7 +276,7 @@ function streak(){
   while(S.days[key(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function renderStreak(){const n=streak(),t=S.days[today()]||0;$('snum').textContent=n;$('slab').textContent=n===1?'Tag in Folge':'Tage in Folge';
   $('rarc').setAttribute('stroke-dasharray',t?Math.min(100,t/4*100)+' 100':'0 100');$('rarc').style.opacity=t?1:0;$('streak').title=t+' von 4 Blöcken heute'}
-function renderDnd(){$('sw').setAttribute('aria-checked',S.dnd);document.body.classList.toggle('focus',S.dnd);if(!S.dnd)$('dndt').textContent='blendet alles aus';renderTimer()}
+function renderDnd(){$('sw').setAttribute('aria-checked',S.dnd);document.body.classList.toggle('focus',S.dnd);if(!S.dnd)$('dndt').textContent='blendet Ablenkung aus';renderTimer()}
 function renderVol(){$('vnum').textContent=Math.round(S.vol*100)+'%';$('tube').setAttribute('aria-valuenow',Math.round(S.vol*100))}
 function renderAll(){renderBlock();renderTimer();renderPlay();renderStreak();renderVol();renderDnd()}
 
