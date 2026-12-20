@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Liquid Neumorphism – Design-Tokens
+   Hell und Dunkel folgen dem System; data-theme="light|dark" auf <html>
+   erzwingt eine Variante.
+   ========================================================================== */
+:root{
+  color-scheme:light dark;
+
+  /* Flächen: Hintergrund und Karten haben dieselbe Farbe, Tiefe kommt nur aus Schatten */
+  --bg:      light-dark(#DFE5E0,#22252D);
+  --well:    light-dark(#D3DAD5,#1C1F26);   /* eingelassene Mulde */
+  --chip:    light-dark(#C6CFC8,#2E323C);
+  --art:     light-dark(#1D2420,#16181E);   /* dunkle Medienkachel */
+
+  /* Text und Linien */
+  --ink:     light-dark(#1E2722,#DDE1E8);
+  --mut:     light-dark(#6F7C72,#8A919C);   /* Kontrast ≥ 4.5:1 auf --bg */
+  --line:    light-dark(#9AA69D,#474D59);
+
+  /* Flüssigkeit (Akzent) */
+  --acc:     #FF6A3D;
+  --acc-hi:  #FF9466;
+  --acc-lo:  #FF5527;
+  --peach:   #FFC6A3;
+  --liquid:  linear-gradient(90deg,var(--acc-hi),var(--acc-lo));
+  --liquid-v:linear-gradient(180deg,var(--acc-hi),var(--acc-lo));
+
+  /* Licht und Schatten (oben links Licht, unten rechts Schatten) */
+  --dk:      light-dark(rgba(150,165,154,.75),rgba(6,7,10,.85));
+  --hl:      light-dark(rgba(255,255,255,.95),rgba(255,255,255,.06));
+  --raise-l: 14px 14px 30px var(--dk),-14px -14px 30px var(--hl);
+  --raise:   10px 10px 22px var(--dk),-10px -10px 22px var(--hl);
+  --raise-s: 5px 5px 11px var(--dk),-5px -5px 11px var(--hl);
+  --sink:    inset 6px 6px 12px var(--dk),inset -6px -6px 12px var(--hl);
+  --sink-s:  inset 3px 3px 6px var(--dk),inset -3px -3px 6px var(--hl);
+
+  /* Radien */
+  --r-s:16px; --r-m:30px; --r-l:44px; --r-xl:84px; --r-pill:999px;
+
+  /* Abstände (4er-Raster) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:22px; --s6:28px; --s7:40px;
+
+  /* Schrift */
+  --font: Geist,"SF Pro Display",system-ui,-apple-system,sans-serif;
+  --t-display: 600 clamp(34px,10vw,46px)/1.02 var(--font);
+  --t-title:   600 28px/1.1 var(--font);
+  --t-num:     600 22px/1.2 var(--font);
+  --t-label:   600 15px/1.3 var(--font);
+  --t-body:    400 16px/1.45 var(--font);
+  --t-small:   400 13px/1.35 var(--font);
+  --t-chip:    600 12px/1 var(--font);
+
+  /* Bewegung */
+  --spring: cubic-bezier(.5,1.6,.4,1);   /* federnd, für Schalter und Pillen */
+  --ease:   cubic-bezier(.6,0,.2,1);
+  --d-fast:.25s; --d-mid:.45s; --d-slow:.6s;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){:root{--d-fast:0s;--d-mid:0s;--d-slow:0s}}

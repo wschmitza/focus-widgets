@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Liquid Neumorphism – Bausteine
+   Setzt tokens.css voraus. Klassen mit Präfix "ln-".
+   ========================================================================== */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+.ln{background:var(--bg);color:var(--ink);font:var(--t-body)}
+.ln button{font:inherit;color:inherit;border:0;background:var(--bg);cursor:pointer}
+.ln :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* --- Flächen ------------------------------------------------------------ */
+.ln-raise   {background:var(--bg);box-shadow:var(--raise)}
+.ln-raise-l {background:var(--bg);box-shadow:var(--raise-l)}
+.ln-raise-s {background:var(--bg);box-shadow:var(--raise-s)}
+.ln-sink    {background:var(--well);box-shadow:var(--sink)}
+.ln-card    {border-radius:var(--r-l);padding:var(--s5)}
+.ln-capsule {border-radius:var(--r-xl);padding:var(--s5) var(--s3);display:grid;justify-items:center;align-content:start;gap:var(--s1);text-align:center}
+
+/* --- Text --------------------------------------------------------------- */
+.ln-display{font:var(--t-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ln-title  {font:var(--t-title)}
+.ln-num    {font:var(--t-num);font-variant-numeric:tabular-nums}
+.ln-label  {font:var(--t-label)}
+.ln-mut    {font:var(--t-small);color:var(--mut)}
+
+/* --- Chip und Badge ------------------------------------------------------ */
+.ln-chip {display:inline-block;padding:4px 10px;border-radius:12px;background:var(--chip);font:var(--t-chip);letter-spacing:.04em;color:var(--mut)}
+.ln-badge{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);font:500 13px var(--font);color:var(--mut);display:inline-grid;place-items:center}
+
+/* --- Runder Knopf -------------------------------------------------------- */
+.ln-round{width:52px;height:52px;border-radius:50%;display:inline-grid;place-items:center;flex:none;box-shadow:var(--raise-s);transition:box-shadow var(--d-fast)}
+.ln-round:active,.ln-round[aria-pressed=true].ln-toggle{box-shadow:var(--sink-s)}
+.ln-round svg{width:22px;height:22px}
+.ln-round.lg{width:76px;height:76px;font-size:26px}
+
+/* --- Leiste (eingelassene Pille mit Knöpfen) ------------------------------ */
+.ln-bar{border-radius:var(--r-pill);padding:12px 12px 12px 24px;display:flex;align-items:center;gap:10px;background:var(--well);box-shadow:var(--sink)}
+.ln-bar>.grow{flex:1}
+
+/* --- Schalter ------------------------------------------------------------ */
+.ln-switch{position:relative;width:100%;max-width:130px;height:54px;border-radius:var(--r-pill);padding:0;background:var(--well);box-shadow:var(--sink)}
+.ln-switch i{position:absolute;inset:0;border-radius:inherit;background:var(--liquid);opacity:0;transition:opacity var(--d-fast)}
+.ln-switch u{position:absolute;top:6px;left:6px;width:42px;height:42px;border-radius:50%;background:var(--bg);box-shadow:3px 3px 8px var(--dk);transition:left var(--d-mid) var(--spring)}
+.ln-switch[aria-checked=true] i{opacity:1}
+.ln-switch[aria-checked=true] u{left:calc(100% - 48px)}
+
+/* --- Segmentschalter mit wandernder Flüssigkeits-Pille --------------------- */
+.ln-seg{position:relative;display:inline-flex;padding:6px;border-radius:var(--r-pill);background:var(--bg);box-shadow:var(--sink)}
+.ln-seg button{position:relative;z-index:1;background:none;padding:11px 22px;border-radius:var(--r-pill);color:var(--mut);font-weight:500;transition:color var(--d-fast)}
+.ln-seg button[aria-selected=true]{color:#fff}
+.ln-seg .pill{position:absolute;top:6px;bottom:6px;left:6px;border-radius:var(--r-pill);background:var(--liquid);box-shadow:4px 4px 10px rgba(255,85,39,.35);transition:transform var(--d-mid) var(--spring),width var(--d-mid) var(--spring)}
+
+/* --- Flüssigkeitsbalken (waagerecht) und Röhrchen (senkrecht) ---------------
+   Die Füllung zeichnet liquid.js als SVG-Pfad mit welliger Kante. */
+.ln-flow{position:relative;height:76px;border-radius:var(--r-pill);overflow:hidden;background:var(--well);box-shadow:var(--sink);touch-action:none;cursor:ew-resize}
+.ln-tube{position:relative;width:64px;height:200px;border-radius:var(--r-pill);overflow:hidden;background:var(--well);box-shadow:var(--sink);touch-action:none;cursor:ns-resize}
+.ln-flow svg,.ln-tube svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* --- Zifferblatt ---------------------------------------------------------- */
+.ln-dial{position:relative;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;padding:0;box-shadow:var(--raise)}
+.ln-dial svg{position:absolute;inset:0;width:100%;height:100%}
+.ln-dial .face{position:relative;text-align:center;margin-top:44%;background:var(--bg);border-radius:14px;padding:2px 8px}
+
+/* --- Medienkachel mit Blob ---------------------------------------------- */
+.ln-art{position:relative;aspect-ratio:1;border-radius:var(--r-m);overflow:hidden;padding:0;
+  background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--art) 70%,#fff 22%),var(--art) 70%);box-shadow:var(--raise)}
+.ln-art svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* --- Ring (Fortschritt rund) --------------------------------------------- */
+.ln-ring{position:relative;width:96px;aspect-ratio:1;display:grid;place-items:center}
+.ln-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ln-ring .track{fill:none;stroke:var(--well);stroke-width:8}
+.ln-ring .fill{fill:none;stroke:var(--acc);stroke-width:8;stroke-linecap:round;transition:stroke-dasharray var(--d-slow) var(--ease)}
+.ln-ring b{width:56%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:var(--t-num);box-shadow:var(--raise-s)}
+
+/* --- Orb (pulsierende Kugel in Mulde) ---------------------------------- */
+.ln-orbwell{width:110px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--well);box-shadow:var(--sink)}
+.ln-orb{width:64%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--acc) 30%,rgba(255,106,61,.25) 72%,transparent 74%)}
