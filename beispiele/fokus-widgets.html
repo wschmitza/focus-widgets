@@ -182,57 +182,76 @@ const WD=['S','M','D','M','D','F','S'];
 function kw(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
 function tick(){const d=new Date();$('clock').innerHTML=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'<br>'+pad(d.getHours())+':'+pad(d.getMinutes());$('wd').textContent=WD[d.getDay()];$('kw').textContent=pad(kw(d));$('wd').title='Wochentag';$('kw').title='Kalenderwoche'}
 
-/* Audio */
-let ctx,master,src,dropTimer,noise;
-function initAudio(){
-  if(ctx)return;
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
-  master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-  const len=ctx.sampleRate*3;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);
-  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+/* Audio
+   iPhone: Web Audio bleibt stumm, wenn der Stummschalter an ist. Ein stilles <audio>-Element
+   schaltet die Sitzung auf "Wiedergabe" (wie bei Musik-Apps), dazu navigator.audioSession.
+   Alle Klänge werden einmal als Puffer berechnet und als eine einzige Schleife abgespielt,
+   damit sich keine Knoten ansammeln können. */
+let ctx=null,master=null,cur=null,unlockEl=null;
+const bufs={};
+function silentWav(){
+  const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 }
-function noiseSrc(){const s=ctx.createBufferSource();s.buffer=noise;s.loop=true;return s}
-function brown(){ // braunes Rauschen als eigener Puffer
-  const len=ctx.sampleRate*4,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);let l=0;
-  for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
-  const s=ctx.createBufferSource();s.buffer=b;s.loop=true;return s}
-function stopSound(){if(src){src.forEach(n=>{try{n.stop()}catch(e){}});src=null}clearInterval(dropTimer)}
-function startSound(){
-  stopSound();src=[];const k=S.sound;
-  if(k===0){ // Regen: gefiltertes Rauschen + einzelne Tropfen
-    const s=noiseSrc(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),g=ctx.createGain();
-    hp.type='highpass';hp.frequency.value=500;lp.type='lowpass';lp.frequency.value=7000;g.gain.value=.22;
-    s.connect(hp).connect(lp).connect(g).connect(master);s.start();src.push(s);
-    dropTimer=setInterval(()=>{if(Math.random()<.55)drop()},45);
-  }else if(k===1){ // Landregen: tief und dicht
-    const s=brown(),lp=ctx.createBiquadFilter(),g=ctx.createGain();lp.type='lowpass';lp.frequency.value=900;g.gain.value=.9;
-    s.connect(lp).connect(g).connect(master);s.start();src.push(s);
-    const s2=noiseSrc(),bp=ctx.createBiquadFilter(),g2=ctx.createGain();bp.type='bandpass';bp.frequency.value=2500;bp.Q.value=.6;g2.gain.value=.05;
-    s2.connect(bp).connect(g2).connect(master);s2.start();src.push(s2);
-  }else{ // Rauschen: weich
-    const s=noiseSrc(),lp=ctx.createBiquadFilter(),g=ctx.createGain();lp.type='lowpass';lp.frequency.value=1800;g.gain.value=.35;
-    s.connect(lp).connect(g).connect(master);s.start();src.push(s);
+function unlock(session=true){ // muss synchron im Tipp-Ereignis laufen
+  if(session){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{
+    if(!unlockEl){unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','');}
+    const p=unlockEl.play();if(p&&p.catch)p.catch(()=>{});
+  }catch(e){}}
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    ctx=new AC();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
   }
+  if(ctx.state!=='running'){const p=ctx.resume();if(p&&p.catch)p.catch(()=>{});}
+  return true;
 }
-function drop(){
-  const t=ctx.currentTime,s=noiseSrc(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
-  bp.type='bandpass';bp.frequency.value=1800+Math.random()*4500;bp.Q.value=4+Math.random()*6;
-  const v=.08+Math.random()*.25;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.03+Math.random()*.05);
-  s.connect(bp).connect(g).connect(master);s.start(t,Math.random()*2);s.stop(t+.12);
+function render(kind){ // berechnet 8 s Klang mit nahtloser Schleife
+  if(bufs[kind])return bufs[kind];
+  const sr=ctx.sampleRate,L=sr*8,F=Math.floor(sr*.5),N=L+F,x=new Float32Array(N);
+  let a=0,b=0,c=0,l=0,b0=0,b1=0,b2=0;
+  if(kind===0){ // Regen: helles Rauschen + Tropfen als gedämpfte Schwingungen
+    for(let i=0;i<N;i++){const r=Math.random()*2-1;a+=.35*(r-a);x[i]=(r-a)*.16;}
+    for(let k=0,cnt=Math.floor(8*26);k<cnt;k++){
+      const s=Math.floor(Math.random()*(N-sr*.1)),f=1800+Math.random()*4200,dec=sr*(.006+Math.random()*.02),amp=.05+Math.random()*.22,ph=2*Math.PI*f/sr;
+      for(let j=0;j<dec*5&&s+j<N;j++)x[s+j]+=amp*Math.exp(-j/dec)*Math.sin(ph*j);
+    }
+  }else if(kind===1){ // Landregen: tief, dicht
+    for(let i=0;i<N;i++){const r=Math.random()*2-1;l=(l+.02*r)/1.02;b+=.08*(r-b);x[i]=l*2.6+(r-b)*.03;}
+  }else{ // Rauschen: rosa, weich
+    for(let i=0;i<N;i++){const r=Math.random()*2-1;b0=.99765*b0+r*.099046;b1=.963*b1+r*.2965164;b2=.57*b2+r*1.0526913;x[i]=(b0+b1+b2+r*.1848)*.05;}
+  }
+  const buf=ctx.createBuffer(1,L,sr),d=buf.getChannelData(0);
+  for(let i=0;i<L;i++)d[i]=x[i];
+  for(let i=0;i<F;i++){const t=i/F;d[i]=x[i]*t+x[L+i]*(1-t);} // Ende in den Anfang überblenden
+  return bufs[kind]=buf;
+}
+function startSound(){
+  stopSound();
+  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=render(S.sound);s.loop=true;
+  g.gain.value=0;g.gain.setTargetAtTime(1,ctx.currentTime,.15);s.connect(g).connect(master);s.start();cur={s,g};
+}
+function stopSound(){
+  if(!cur)return;const {s,g}=cur;cur=null;
+  try{g.gain.setTargetAtTime(0,ctx.currentTime,.1);s.stop(ctx.currentTime+.6)}catch(e){try{s.stop()}catch(_){}}
 }
 let playing=false;
-function setVolume(){if(master)master.gain.setTargetAtTime(playing?S.vol**1.6:0,ctx.currentTime,.25)}
-async function togglePlay(){
-  try{initAudio();await ctx.resume()}catch(e){return}
+function setVolume(){if(master)master.gain.setTargetAtTime(playing?S.vol**1.6:0,ctx.currentTime,.2)}
+function togglePlay(){
+  if(!unlock()){$('sname').textContent='Ton nicht verfügbar';return}
   playing=!playing;
-  if(playing)startSound();else setTimeout(()=>{if(!playing)stopSound()},900);
+  if(playing){startSound();setTimeout(checkSound,800)}else{stopSound();try{unlockEl.pause()}catch(e){}}
   setVolume();renderPlay();
 }
+function checkSound(){if(playing&&ctx&&ctx.state!=='running')$('sname').textContent='Ton blockiert – nochmal tippen'}
 function renderPlay(){$('play').innerHTML=playing?ICON.pause:ICON.play;$('play').setAttribute('aria-label',playing?'Klang pausieren':'Klang abspielen');$('sname').textContent=SOUNDS[S.sound]}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
 function gong(){
-  if(!S.bell||S.dnd)return;
-  try{initAudio();ctx.resume();const t=ctx.currentTime;
-  [523.25,784,1046.5].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18/(i+1),t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+3.5);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+3.6)})}catch(e){}
+  if(!S.bell||S.dnd||!ctx||ctx.state!=='running')return;
+  const t=ctx.currentTime;
+  [523.25,784,1046.5].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18/(i+1),t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+3.5);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+3.6)});
 }
 
 /* Timer */
@@ -273,12 +292,12 @@ $('bar').addEventListener('keydown',e=>{const s={ArrowRight:60,ArrowLeft:-60}[e.
 $('tube').addEventListener('keydown',e=>{const s={ArrowUp:.05,ArrowDown:-.05}[e.key];if(s){S.vol=Math.max(0,Math.min(1,S.vol+s));save();renderVol();setVolume();e.preventDefault()}});
 
 /* Knöpfe */
-$('dial').onclick=toggleTimer;
+$('dial').onclick=()=>{if(S.bell)unlock(false);toggleTimer()};
 $('plus').onclick=()=>{S.total+=300;save();renderBlock();renderTimer()};
 $('preset').onclick=()=>{const m=Math.round(S.total/60),i=PRESETS.indexOf(m);S.total=PRESETS[(i+1)%PRESETS.length]*60;S.acc=Math.min(S.acc,S.total-1);save();renderBlock();renderTimer()};
 $('bell').onclick=()=>{S.bell=!S.bell;save();renderBlock()};
 $('play').onclick=togglePlay;$('art').onclick=togglePlay;
-$('next').onclick=()=>{S.sound=(S.sound+1)%SOUNDS.length;save();if(playing)startSound();renderPlay()};
+$('next').onclick=()=>{S.sound=(S.sound+1)%SOUNDS.length;save();if(playing){unlock();startSound()}renderPlay()};
 $('sw').onclick=()=>{S.dnd=!S.dnd;save();renderDnd()};
 
 /* Atmen 4-7-8 */
